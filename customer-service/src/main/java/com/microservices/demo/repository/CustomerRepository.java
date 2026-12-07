@@ -11,4 +11,5 @@ import com.microservices.demo.model.CustomerEntity;
 @Repository
 public interface CustomerRepository extends JpaRepository<CustomerEntity, Integer> {
 	Optional<CustomerEntity> findByCustomerEmail(String customerEmail);
+	
 }

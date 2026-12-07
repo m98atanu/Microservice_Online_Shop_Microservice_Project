@@ -43,7 +43,7 @@ public class ProjectSecurityConfig {
 				.csrf(csrfConfig-> csrfConfig.disable())
 				.sessionManagement(session-> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) //jwt rel
 				.authorizeHttpRequests(httpRequest -> httpRequest
-				.requestMatchers("/demo/secured", "/login/admin").authenticated()
+				.requestMatchers("/demo/secured").authenticated()
 				.requestMatchers("/api/shoppingservice/products").hasAuthority("admin")
 				.anyRequest().permitAll()) //here all the other APIs which is not mentioned in above line gets permission without authentication
 				.addFilterAfter(new JwtTokenGeneratorFilter(), BasicAuthenticationFilter.class) //jwt related

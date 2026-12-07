@@ -1,5 +1,0 @@
-package com.microservices.api.gateway.security;
-
-public class CustomUserDetailsService {
-
-}

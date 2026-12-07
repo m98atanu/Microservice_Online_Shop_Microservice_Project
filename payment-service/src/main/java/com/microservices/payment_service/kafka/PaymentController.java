@@ -19,7 +19,7 @@ public class PaymentController {
 	//event triggered by Inventory service
 	@KafkaListener(topics = "new-payment", groupId = "payment-group")
 	public void doPayment(OrderEntity newOrder) {
-		boolean isSuccessfullPayment= false;
+		boolean isSuccessfullPayment= true;
 		if(isSuccessfullPayment) {
 			//good
 			System.out.println("Payment completed successfully");

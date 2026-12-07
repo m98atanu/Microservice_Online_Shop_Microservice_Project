@@ -14,7 +14,7 @@ public class ExceptionControllerAdvice {
 	@ExceptionHandler(InvalidCustomerIdException.class)
 	@ResponseStatus(value = HttpStatus.NO_CONTENT)
 	@ResponseBody
-	ExceptionResponse handleInvalidCustomerIdException(
+	public ExceptionResponse handleInvalidCustomerIdException(
 			InvalidCustomerIdException exception, HttpServletRequest request
 			) {
 		ExceptionResponse response = new ExceptionResponse();

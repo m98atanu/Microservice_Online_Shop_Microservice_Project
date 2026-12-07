@@ -1,3 +1,14 @@
+How to run this application?
+1. Run local mysql db 
+2. Run kafka:
+  a. C:\kafka_2.13-3.8.0 goto this directory and open terminal
+  b. start zookeeper: .\bin\windows\zookeeper-server-start.bat .\config\zookeeper.properties
+  c. start kafka: .\bin\windows\kafka-server-start.bat .\config\server.properties
+3. Run eureka spring boot app
+4. Run all other spring boot app
+
+
+
 This is the api you should use:
 
 To add product one has to register himself as admin. For that use below uri

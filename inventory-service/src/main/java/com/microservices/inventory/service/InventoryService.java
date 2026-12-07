@@ -66,7 +66,7 @@ public class InventoryService {
 				()-> {
 					throw new RuntimeException(new InvalidInventoryIdException("Invalid inventoryId"));
 				});
-		return "inventory deleted successfully :(";
+		return "inventory deleted successfully :( ";
 	}
 }
 

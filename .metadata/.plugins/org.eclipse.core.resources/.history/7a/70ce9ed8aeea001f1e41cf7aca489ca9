@@ -1,5 +1,0 @@
-package com.microservices.product.security;
-
-public class ProjectSecurityConfig {
-
-}

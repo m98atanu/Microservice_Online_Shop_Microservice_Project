@@ -19,7 +19,7 @@ public class ProductService {
 	public int addProduct(ProductEntity product) throws NonUniqueProductException{
 		Optional<ProductEntity> productInDbWithSameName = productRepo.findByProductName(product.getProductName());
 		if(product!=null && productInDbWithSameName.isEmpty()) {
-			System.out.println(Optional.ofNullable(product).toString());
+			//System.out.println(Optional.ofNullable(product).toString());
 			return productRepo.save(product).getProductId();
 		}
 		else throw new NonUniqueProductException("A Product with same name exist in DB. Please try with different name");

@@ -39,4 +39,6 @@
     <fullyQualifiedTypeName name="com.microservices.order.model.OrderEntity"/>
     <fullyQualifiedTypeName name="com.microservices.shoppingservice.model.entity.CustomerAndOrderEntity"/>
     <fullyQualifiedTypeName name="jakarta.annotation.Nullable"/>
+    <fullyQualifiedTypeName name="jakarta.persistence.Column"/>
+    <fullyQualifiedTypeName name="jakarta.persistence.Transient"/>
 </qualifiedTypeNameHistroy>
