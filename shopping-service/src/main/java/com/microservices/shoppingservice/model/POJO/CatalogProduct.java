@@ -1,0 +1,16 @@
+package com.microservices.shoppingservice.model.POJO;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class CatalogProduct {
+    private int productId;
+    private String productName;
+    private String productDescription;
+    private double productPrice;
+    private int availableQuantity;
+}

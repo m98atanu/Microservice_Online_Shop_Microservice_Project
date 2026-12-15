@@ -22,6 +22,17 @@ import com.microservices.demo.service.CustomerService;
 public class CustomerRestController {
 	@Autowired
 	CustomerService customerService;
+
+	@PutMapping("/email")
+	public ResponseEntity<Void> updateEmail(@RequestBody com.microservices.demo.DTO.CustomerEmailUpdate update) {
+		customerService.updateEmail(update.getCurrentEmail(), update.getNewEmail());
+		return ResponseEntity.noContent().build();
+	}
+
+	@GetMapping("/{customerId}/addresses/history")
+	public ResponseEntity<?> addressHistory(@PathVariable int customerId) {
+		return ResponseEntity.ok(customerService.getAddressHistory(customerId));
+	}
 	
 	@PostMapping("/add")
 	public ResponseEntity<Integer> addCustomer(@RequestBody CustomerEntity customer) throws EmailIdNotUniqueException{
@@ -31,6 +42,11 @@ public class CustomerRestController {
 	@GetMapping("/fetch/{customerId}")
 	public ResponseEntity<CustomerEntity> searchCustomer(@PathVariable int customerId) throws Exception{
 		return new ResponseEntity<CustomerEntity>(customerService.searchCustomer(customerId), HttpStatus.OK);
+	}
+
+	@GetMapping("/fetchByEmail")
+	public ResponseEntity<CustomerEntity> searchCustomerByEmail(@org.springframework.web.bind.annotation.RequestParam String email) throws Exception {
+		return new ResponseEntity<>(customerService.searchCustomerByEmail(email), HttpStatus.OK);
 	}
 	
 	@PutMapping("/update/{customerId}")

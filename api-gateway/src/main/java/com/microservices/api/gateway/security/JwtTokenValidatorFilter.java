@@ -66,7 +66,10 @@ public class JwtTokenValidatorFilter extends OncePerRequestFilter {
 	
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
-		return request.getServletPath().equals("/register/admin") || request.getServletPath().equals("/login/admin");
+		return request.getServletPath().equals("/register/admin")
+				|| request.getServletPath().equals("/register/customer")
+				|| request.getServletPath().equals("/login/admin")
+				|| request.getServletPath().equals("/login/customer");
 //		return false; //returning false means the filter will work for that false condition
 	}
 

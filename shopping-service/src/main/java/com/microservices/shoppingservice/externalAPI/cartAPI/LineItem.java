@@ -11,6 +11,7 @@ public class LineItem {
 	private String productName;
 	private int quantity;
 	private double price;
+	private int availableQuantity;
 	
 	/*
 	private int itemId;

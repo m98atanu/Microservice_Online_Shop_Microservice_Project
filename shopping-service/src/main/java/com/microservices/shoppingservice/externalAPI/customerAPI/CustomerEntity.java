@@ -12,6 +12,5 @@ public class CustomerEntity {
 	private int customerId;
 	private String customerName;
 	private String customerEmail;
-	private CustomerAddress customerBillingAddress;
 	private CustomerAddress customerShippingAddress;
 }

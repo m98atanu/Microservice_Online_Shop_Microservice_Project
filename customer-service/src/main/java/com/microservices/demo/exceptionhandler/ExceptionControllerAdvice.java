@@ -7,9 +7,12 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @ControllerAdvice
 public class ExceptionControllerAdvice {
+	private static final Logger log = LoggerFactory.getLogger(ExceptionControllerAdvice.class);
 	
 	@ExceptionHandler(InvalidCustomerIdException.class)
 	@ResponseStatus(value = HttpStatus.NO_CONTENT)
@@ -18,6 +21,7 @@ public class ExceptionControllerAdvice {
 			InvalidCustomerIdException exception, HttpServletRequest request
 			) {
 		ExceptionResponse response = new ExceptionResponse();
+		log.warn("Customer request rejected method={} path={} reason={}", request.getMethod(), request.getRequestURI(), exception.getMessage());
 		response.setRequestedMethod(request.getMethod());
 		response.setRequestedURI(request.getRequestURI());
 		response.setErrorMessage(exception.getMessage());
@@ -31,6 +35,7 @@ public class ExceptionControllerAdvice {
 			EmailIdNotUniqueException exception, HttpServletRequest request
 			) {
 		ExceptionResponse response = new ExceptionResponse();
+		log.warn("Customer registration rejected method={} path={} reason={}", request.getMethod(), request.getRequestURI(), exception.getMessage());
 		response.setRequestedMethod(request.getMethod());
 		response.setRequestedURI(request.getRequestURI());
 		response.setErrorMessage(exception.getMessage());
@@ -43,6 +48,7 @@ public class ExceptionControllerAdvice {
 	ExceptionResponse handleAllOtherUnHandledExceptions(
 			Exception exception, HttpServletRequest request
 			) {
+		log.error("Unhandled customer request failure method={} path={}", request.getMethod(), request.getRequestURI(), exception);
 		ExceptionResponse response = new ExceptionResponse();
 		response.setRequestedMethod(request.getMethod());
 		response.setRequestedURI(request.getRequestURI());

@@ -7,5 +7,6 @@ import com.microservices.shoppingservice.model.entity.CustomerAndCartEntity;
 
 @Repository
 public interface CustomerAndCartRepository extends JpaRepository<CustomerAndCartEntity, Integer> {
+	java.util.Optional<CustomerAndCartEntity> findByCustomerId(int customerId);
 
 }

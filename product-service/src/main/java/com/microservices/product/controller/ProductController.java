@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import java.util.List;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.microservices.product.DTO.UpdatedProduct;
@@ -20,6 +21,11 @@ import com.microservices.product.service.ProductService;
 @RequestMapping("/api/product")
 public class ProductController {
 	@Autowired ProductService productService;
+
+	@GetMapping
+	public ResponseEntity<List<ProductEntity>> fetchAllProducts() {
+		return ResponseEntity.ok(productService.fetchAllProducts());
+	}
 	
 	@PostMapping("/add")
 	public ResponseEntity<Integer> addProduct(@RequestBody ProductEntity product) throws Exception{

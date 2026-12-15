@@ -24,10 +24,8 @@ public class CustomerEntity {
 	@Column(name="Customer ID",length = 20,nullable=false,unique = true)
 	private int customerId;
 	private String customerName;
+	@Column(nullable = false, unique = true)
 	private String customerEmail;
-	
-	@OneToOne(cascade = CascadeType.ALL)
-	private CustomerAddress customerBillingAddress;
 	
 	@OneToOne(cascade = CascadeType.ALL)
 	private CustomerAddress customerShippingAddress;

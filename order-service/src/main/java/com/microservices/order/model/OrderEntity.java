@@ -20,7 +20,11 @@ public class OrderEntity {
 	private int orderId;
 	@Nullable
 	private int customerId;
+	private String paymentAttemptId;
+	private long paymentConfirmationExpiresAtMillis;
 	@OneToMany(cascade = CascadeType.ALL)
 	private List<LineItem> lineItems;
+	@jakarta.persistence.Embedded
+	private ShippingAddress shippingAddress;
 
 }

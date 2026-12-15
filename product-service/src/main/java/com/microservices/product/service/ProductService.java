@@ -1,6 +1,7 @@
 package com.microservices.product.service;
 
 import java.util.Optional;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,10 @@ import com.microservices.product.repository.ProductRepository;
 public class ProductService {
 	@Autowired
 	ProductRepository productRepo;
+
+	public List<ProductEntity> fetchAllProducts() {
+		return productRepo.findAll();
+	}
 	
 	public int addProduct(ProductEntity product) throws NonUniqueProductException{
 		Optional<ProductEntity> productInDbWithSameName = productRepo.findByProductName(product.getProductName());
@@ -34,6 +39,9 @@ public class ProductService {
 	}
 	
 	public String updateProduct(int productId, UpdatedProduct updatedProduct)throws InvalidProductIdException {
+		if (updatedProduct.getProductPrice().filter(price -> price < 0).isPresent()) {
+			throw new IllegalArgumentException("Product price must be zero or greater");
+		}
 		Optional<ProductEntity> productInDbWithGivenId = productRepo.findById(productId);
 		productInDbWithGivenId.ifPresentOrElse(
 				productInDb->{

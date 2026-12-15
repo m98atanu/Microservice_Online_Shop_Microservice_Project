@@ -1,0 +1,65 @@
+{
+    "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+    "version": 1,
+    "newProjectRoot": "projects",
+    "projects": {
+        "online-retail-client": {
+            "sourceRoot": "src",
+            "root": "",
+            "projectType": "application",
+            "prefix": "retail",
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:application",
+                    "options": {
+                        "outputPath": "dist/online-retail-client",
+                        "index": "src/index.html",
+                        "browser": "src/main.ts",
+                        "tsConfig": "tsconfig.app.json",
+                        "polyfills": [
+                            "zone.js"
+                        ],
+                        "styles": [
+                            "src/styles.css"
+                        ]
+                    },
+                        "configurations": {
+                            "production": {
+                                "budgets": [
+                                    {
+                                        "type": "initial",
+                                        "maximumWarning": "500KB",
+                                        "maximumError": "1MB"
+                                    },
+                                    {
+                                        "type": "anyComponentStyle",
+                                    "maximumWarning": "6KB",
+                                        "maximumError": "10KB"
+                                    }
+                                ],
+                                "outputHashing": "all"
+                            },
+                            "development": {
+                                "optimization": false,
+                                "extractLicenses": false,
+                                "sourceMap": true
+                            }
+                        },
+                        "defaultConfiguration": "production"
+                },
+                "serve": {
+                        "builder": "@angular/build:dev-server",
+                        "configurations": {
+                            "production": {
+                                "buildTarget": "online-retail-client:build:production"
+                            },
+                            "development": {
+                                "buildTarget": "online-retail-client:build:development"
+                            }
+                        },
+                        "defaultConfiguration": "development"
+                    }
+            }
+        }
+    }
+}

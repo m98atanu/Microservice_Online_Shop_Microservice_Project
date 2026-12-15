@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ProductAndInventory {
 	private String productName;
-	private String prductDescription;
+	private String productDescription;
 	private double productPrice;
 	private int quantity;
 }

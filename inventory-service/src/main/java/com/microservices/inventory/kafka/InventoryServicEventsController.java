@@ -1,16 +1,11 @@
 package com.microservices.inventory.kafka;
 
-import java.util.List;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
-import com.microservices.inventory.DTO.UpdatedInventoryQuantity;
-import com.microservices.inventory.exceptionhandler.InvalidProductIdException;
 import com.microservices.inventory.service.InventoryService;
-import com.microservices.order.model.LineItem;
 import com.microservices.order.model.OrderEntity;
 
 @Component
@@ -24,83 +19,34 @@ public class InventoryServicEventsController {
 	
 	@Autowired
 	KafkaTemplate<String, OrderEntity> kafkaOrder;
+	@Autowired KafkaTemplate<String, OrderEntity> kafkaShoppingService;
 	
 	@KafkaListener(topics = "new-inventory", groupId = "inventory-group")
 	public void checkInventory(OrderEntity newOrder) {
-		if(isQuantityAvailableInInventoryDb(newOrder.getLineItems())) {
-			//trigger an event for Payment
-			System.out.println("No problem in Inventory. Let's go for payment");
-			kafkaPayment.send("new-payment", newOrder);
-			
-			//update inventory
-			newOrder.getLineItems().forEach(orderedItem->{
-				int oldQuantityOfTheItem=0;
-				try {
-					oldQuantityOfTheItem = inventoryService.fetchInventoryByProductId(orderedItem.getProductId()).getQuantity();
-				} catch (InvalidProductIdException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
-				int quantityOrdered = orderedItem.getQuantity();
-				int currentQuantityOfTheItem = oldQuantityOfTheItem - quantityOrdered;
-				UpdatedInventoryQuantity updatedInventoryQuantity = new UpdatedInventoryQuantity();
-				updatedInventoryQuantity.setQuantity(currentQuantityOfTheItem);
-				try {
-					inventoryService.updateInventory(orderedItem.getProductId(), updatedInventoryQuantity);
-				} catch (InvalidProductIdException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
-				}
-			});
-		}else {
-			//trigger a compensate event
-			kafkaOrder.send("reverse-order", newOrder);
+		var result = inventoryService.reserveOrderInventory(newOrder.getOrderId(), newOrder.getLineItems());
+		switch (result) {
+			case RESERVED, ALREADY_RESERVED -> kafkaPayment.send("new-payment", newOrder);
+			case REJECTED, ALREADY_REJECTED -> kafkaOrder.send("reverse-order", newOrder);
+			case ALREADY_FINALIZED -> { }
+			default -> throw new IllegalStateException("Unexpected reservation result: " + result);
 		}
 	}
 	
 	@KafkaListener(topics = "payment-failed", groupId = "inventory-reverse-group")
 	public void reverseUpdateInventory(OrderEntity newOrder) {
-		
-		kafkaOrder.send("reverse-order", newOrder);
-		
-		newOrder.getLineItems().forEach(orderedItem->{
-			int oldQuantityOfTheItem=0;
-			try {
-				oldQuantityOfTheItem = inventoryService.fetchInventoryByProductId(orderedItem.getProductId()).getQuantity();
-			} catch (InvalidProductIdException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-			int quantityOrdered = orderedItem.getQuantity();
-			int currentQuantityOfTheItem = oldQuantityOfTheItem + quantityOrdered;
-			UpdatedInventoryQuantity updatedInventoryQuantity = new UpdatedInventoryQuantity();
-			updatedInventoryQuantity.setQuantity(currentQuantityOfTheItem);
-			try {
-				inventoryService.updateInventory(orderedItem.getProductId(), updatedInventoryQuantity);
-			} catch (InvalidProductIdException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-		});
-	}
-	
-	private boolean isQuantityAvailableInInventoryDb (List<LineItem> items){
-		if(items != null) {
-			return items.stream()
-					.allMatch(item ->
-						{
-							try {
-								return item.getQuantity() < inventoryService.fetchInventoryByProductId(item.getProductId()).getQuantity();
-							} catch (InvalidProductIdException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							}
-							return false;
-						}
-					);
+		var result = inventoryService.releaseOrderInventory(newOrder.getOrderId());
+		if (result == InventoryService.ReservationResult.RELEASED
+				|| result == InventoryService.ReservationResult.ALREADY_RELEASED) {
+			kafkaOrder.send("reverse-order", newOrder);
 		}
-		else return false;
 	}
-	
-	
+
+	@KafkaListener(topics = "payment-approved", groupId = "inventory-commit-group")
+	public void commitPayment(OrderEntity approvedOrder) {
+		var result = inventoryService.commitOrderInventory(approvedOrder.getOrderId());
+		if (result == InventoryService.ReservationResult.COMMITTED
+				|| result == InventoryService.ReservationResult.ALREADY_COMMITTED) {
+			kafkaShoppingService.send("order-success", approvedOrder);
+		}
+	}
 }

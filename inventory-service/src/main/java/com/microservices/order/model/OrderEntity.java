@@ -9,7 +9,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class OrderEntity {
 	private int customerId;
+	private String paymentAttemptId;
+	private long paymentConfirmationExpiresAtMillis;
 	private int orderId;
 	private List<LineItem> lineItems;
+	private ShippingAddress shippingAddress;
 
 }

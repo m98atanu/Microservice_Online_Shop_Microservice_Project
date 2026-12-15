@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
@@ -21,6 +23,7 @@ import com.microservices.shoppingservice.kafka.OrderEvent;
 
 @Service
 public class OrderService {
+	private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 	@Autowired OrderRepository orderRepo;
 	@Autowired InventoryServiceEndpoints inventoryServiceEndpoints;
 	
@@ -34,7 +37,7 @@ public class OrderService {
 		if(items != null) {
 			return items.stream()
 					.allMatch(item ->
-						item.getQuantity() < inventoryServiceEndpoints.fetchInventoryByProductId(item.getProductId()).getBody().getQuantity()
+						item.getQuantity() <= inventoryServiceEndpoints.fetchInventoryByProductId(item.getProductId()).getBody().getQuantity()
 					);
 		}
 		else return false;
@@ -46,6 +49,8 @@ public class OrderService {
 		
 		OrderEntity order = new OrderEntity();
 		order.setOrderId(orderEvent.getOrderId());
+		order.setPaymentAttemptId(orderEvent.getPaymentAttemptId());
+		order.setPaymentConfirmationExpiresAtMillis(orderEvent.getPaymentConfirmationExpiresAtMillis());
 		List<com.microservices.order.model.LineItem> lineItems = new ArrayList<>();
 		orderEvent.getLineItems().forEach(item->{
 			com.microservices.order.model.LineItem itm = new com.microservices.order.model.LineItem();
@@ -58,8 +63,17 @@ public class OrderService {
 		});
 		order.setLineItems(lineItems);
 		order.setCustomerId(orderEvent.getCustomerId());
+		if (orderEvent.getShippingAddress() != null) {
+			var address = new com.microservices.order.model.ShippingAddress();
+			address.setShippingDoorNo(orderEvent.getShippingAddress().getDoorNo());
+			address.setShippingStreetName(orderEvent.getShippingAddress().getStreetName());
+			address.setShippingLayout(orderEvent.getShippingAddress().getLayout());
+			address.setShippingCity(orderEvent.getShippingAddress().getCity());
+			address.setShippingPincode(orderEvent.getShippingAddress().getPincode());
+			order.setShippingAddress(address);
+		}
 		OrderEntity newOrder = orderRepo.save(order);
-		System.out.println("No problem in Order service. Let's go to check quantity from inventory");
+		log.info("Order persisted and inventory check requested orderId={} customerId={}", newOrder.getOrderId(), newOrder.getCustomerId());
 		
 		kafkaInventory.send("new-inventory", newOrder); //kafka
 		
@@ -67,13 +81,15 @@ public class OrderService {
 	}
 	
 	@KafkaListener(topics="reverse-order", groupId="order-reverse-group")
-	public void reverseOrder(OrderEvent orderEvent) {
-		orderRepo.deleteById(orderEvent.getOrderId());//order deleted from database
-		System.out.println("Order deleted from the database successfully");
+	public void reverseOrder(OrderEntity orderEvent) {
+		orderRepo.findById(orderEvent.getOrderId()).ifPresent(orderRepo::delete);
+		log.warn("Order compensated and removed orderId={} customerId={}", orderEvent.getOrderId(), orderEvent.getCustomerId());
 		
 		OrderEntity orderEntity = new OrderEntity();
 		orderEntity.setCustomerId(orderEvent.getCustomerId());
 		orderEntity.setOrderId(orderEvent.getOrderId());
+		orderEntity.setPaymentAttemptId(orderEvent.getPaymentAttemptId());
+		orderEntity.setPaymentConfirmationExpiresAtMillis(orderEvent.getPaymentConfirmationExpiresAtMillis());
 		orderEntity.setLineItems(null);
 		kafkaShoppingService.send("reverse-shopping-data", orderEntity);
 	}

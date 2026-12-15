@@ -4,6 +4,7 @@ import jakarta.annotation.Nonnull;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import jakarta.persistence.Column;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -16,6 +17,7 @@ public class InventoryEntity {
 	private int inventoryId;
 	
 	@Nonnull
+	@Column(nullable = false, unique = true)
 	private int productId;
 	private int quantity;
 }

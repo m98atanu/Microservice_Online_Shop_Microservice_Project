@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 public class UpdatedProduct {
 	private String productName;
 	private String productDescription;
-	private double productPrice;
+	private Double productPrice;
 	
 	public Optional<String> getProductName(){
 		return Optional.ofNullable(productName);

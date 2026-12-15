@@ -9,6 +9,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class OrderEntity {
 	private int orderId;
+	private int customerId;
 	private List<LineItem> lineItems;
+	private ShippingAddress shippingAddress;
 
 }

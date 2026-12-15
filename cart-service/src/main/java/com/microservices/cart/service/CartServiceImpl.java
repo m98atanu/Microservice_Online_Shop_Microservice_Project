@@ -32,9 +32,8 @@ public class CartServiceImpl implements ICartService{
 	private boolean isQuantityAvailableInInventoryDb (List<LineItem> items){
 		if(items != null) {
 			return items.stream()
-					.allMatch(item ->
-						item.getQuantity() < inventoryServiceEndpoints.fetchInventoryByProductId(item.getProductId()).getBody().getQuantity()
-					);
+					.allMatch(item -> item != null && item.getProductId() > 0 && item.getQuantity() > 0
+							&& item.getQuantity() <= inventoryServiceEndpoints.fetchInventoryByProductId(item.getProductId()).getBody().getQuantity());
 		}
 		else return true; //to tell to create empty cart
 	}
