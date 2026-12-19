@@ -6,24 +6,13 @@
 $ErrorActionPreference = 'Stop'
 $workspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 
-# REPLACE_ME if your MySQL URL or schema differs from this local development default.
+# Change this local database URL if your MySQL schema or host differs.
 $env:DB_URL = 'jdbc:mysql://localhost:3306/online_retail_store'
-$dbUsername = 'atanu'
-if ($dbUsername -like 'REPLACE_ME*') {
-    $dbUsername = Read-Host 'MySQL username'
-}
-$env:DB_USERNAME = $dbUsername
+$env:DB_USERNAME = 'atanu'
+$env:DB_PASSWORD = '1234'
 
-# Secrets are prompted securely and inherited by the service processes; they are not saved in this script.
-$dbPasswordSecure = Read-Host 'MySQL password' -AsSecureString
-$dbPasswordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($dbPasswordSecure)
-try { $env:DB_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($dbPasswordPointer) }
-finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($dbPasswordPointer) }
-
-$gmailAppPasswordSecure = Read-Host 'Google App Password for atanumaitymsd1998@gmail.com' -AsSecureString
-$gmailPasswordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($gmailAppPasswordSecure)
-try { $env:MAIL_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($gmailPasswordPointer) -replace '\s', '' }
-finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($gmailPasswordPointer) }
+# Local Gmail App Password from api-gateway/src/main/resources/application.properties.
+$env:MAIL_PASSWORD = 'hwsbynyqkkzzeivu'
 
 $env:MAIL_HOST = 'smtp.gmail.com'
 $env:MAIL_PORT = '587'
@@ -34,9 +23,6 @@ $env:ADMIN_APPROVAL_EMAIL = 'm98.atanu@gmail.com'
 $env:ADMIN_APPROVAL_BASE_URL = 'http://localhost:4200/'
 $env:KAFKA_BOOTSTRAP_SERVERS = 'localhost:9092'
 $env:EUREKA_URL = 'http://localhost:8761/eureka/'
-# Change to 'true' to exercise the payment-failure compensation flow.
-$env:PAYMENT_SIMULATE_FAILURE = 'false'
-
 function Test-TcpPort([string] $ComputerName, [int] $Port) {
     $client = [System.Net.Sockets.TcpClient]::new()
     try {

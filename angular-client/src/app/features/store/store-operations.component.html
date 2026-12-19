@@ -1,0 +1,157 @@
+﻿    <section class="view">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Customer shopping</p>
+                <h2>Store Operations</h2>
+            </div>
+            <button *ngIf="isCustomer" type="button" class="secondary" (click)="logout()">Log out</button>
+        </div>
+
+        <div *ngIf="!isCustomer" class="card-grid auth-grid">
+            <article *ngIf="!isAdmin && !accountCreated && !customerSignupVerificationPending" class="card">
+                <h3>Create customer account</h3>
+                <p class="muted">Use a unique email address and a password of at least 8 characters.</p>
+                <form #customerRegisterForm="ngForm" (ngSubmit)="registerCustomer()">
+                    <label>Name<input type="text" name="customerName" [(ngModel)]="customerRegistration.customerName" required></label>
+                    <label>Email<input type="email" name="customerRegisterEmail" [(ngModel)]="customerRegistration.customerEmail" required email></label>
+                    <label>Password<span class="password-field"><input [type]="showRegistrationPassword ? 'text' : 'password'" name="customerRegisterPassword" [(ngModel)]="customerRegistration.password" required minlength="8"><button type="button" class="eye-button" (click)="showRegistrationPassword = !showRegistrationPassword" [attr.aria-label]="showRegistrationPassword ? 'Hide password' : 'Show password'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><line *ngIf="showRegistrationPassword" x1="4" y1="4" x2="20" y2="20"/></svg></button></span></label>
+                    <button type="submit" [disabled]="customerRegisterForm.invalid || busyAction !== null">Create account</button>
+                </form>
+            </article>
+
+            <article *ngIf="!isAdmin && customerSignupVerificationPending" class="card">
+                <h3>Verify customer email</h3>
+                <p class="muted">Enter the six-digit code sent to {{ customerRegistration.customerEmail }} to finish creating the account.</p>
+                <form (ngSubmit)="verifyCustomerSignup()">
+                    <label>Email verification code<input type="text" name="customerSignupCode" [(ngModel)]="signupVerificationCode" required minlength="6" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code"></label>
+                    <button type="submit" [disabled]="busyAction !== null || !isSignupCodeValid">Verify email and create account</button>
+                </form>
+            </article>
+
+            <article *ngIf="!isAdmin" class="card">
+                <h3>{{ accountCreated ? 'Account created - log in' : 'Customer login' }}</h3>
+                <form #customerLoginForm="ngForm" (ngSubmit)="loginCustomer()">
+                    <label>Email<input type="email" name="customerLoginEmail" [(ngModel)]="customerLogin.email" required email></label>
+                    <label>Password<span class="password-field"><input [type]="showLoginPassword ? 'text' : 'password'" name="customerLoginPassword" [(ngModel)]="customerLogin.password" required><button type="button" class="eye-button" (click)="showLoginPassword = !showLoginPassword" [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><line *ngIf="showLoginPassword" x1="4" y1="4" x2="20" y2="20"/></svg></button></span></label>
+                    <button type="submit" [disabled]="customerLoginForm.invalid || busyAction !== null">Log in as customer</button>
+                </form>
+            </article>
+        </div>
+
+        <p *ngIf="isAdmin" class="backend-note">You are signed in as an admin. Log out, then create or log in to a customer account to shop.</p>
+        <p *ngIf="isCustomer && !customerProfileReady && !profileSetupRequired" class="loading-message">Loading your customer profile...</p>
+        <article *ngIf="isCustomer && profileSetupRequired" class="card profile-setup-card">
+            <h3>Set up your shopping profile</h3>
+            <p class="muted">Your login is valid. This one-time step creates your customer profile and empty cart; it does not place an order.</p>
+            <form #profileSetupForm="ngForm" (ngSubmit)="completeCustomerProfile()">
+                <label>Name<input type="text" name="profileName" [(ngModel)]="customerRegistration.customerName" required></label>
+                <label>Email<input type="email" name="profileEmail" [ngModel]="auth.email" readonly></label>
+                <button type="submit" [disabled]="profileSetupForm.invalid || busyAction !== null">Create profile and continue</button>
+            </form>
+        </article>
+
+        <div *ngIf="isCustomer && customerProfileReady" class="store-layout">
+            <section class="catalogue">
+                <div class="catalogue-toolbar">
+                    <div>
+                        <p class="eyebrow">{{ catalogPage?.totalElements ?? 0 }} products</p>
+                        <h3>Browse products</h3>
+                    </div>
+                    <form class="search-form" (ngSubmit)="loadProducts(true)">
+                        <label class="sr-only" for="catalogue-search">Search products</label>
+                        <input id="catalogue-search" type="search" name="searchTerm" [(ngModel)]="searchTerm" placeholder="Search name or description">
+                        <button type="submit" [disabled]="busyAction !== null">Search</button>
+                    </form>
+                </div>
+
+                <div *ngIf="products.length" class="product-grid">
+                    <article *ngFor="let product of products" class="product-card">
+                        <p class="eyebrow">Product #{{ product.productId }}</p>
+                        <h4>{{ product.productName }}</h4>
+                        <p class="muted">{{ product.productDescription }}</p>
+                        <div class="product-meta">
+                            <strong>{{ product.productPrice | currency:'INR' }}</strong>
+                            <span [class.out-of-stock]="product.availableQuantity === 0">
+                                {{ product.availableQuantity }} available
+                            </span>
+                        </div>
+                        <button type="button" (click)="addToCart(product)"
+                            [disabled]="product.availableQuantity < 1 || busyAction !== null">
+                            {{ product.availableQuantity < 1 ? 'Out of stock' : 'Add to cart' }}
+                        </button>
+                    </article>
+                </div>
+                <p *ngIf="catalogPage && products.length === 0" class="empty-state">No products match your search.</p>
+
+                <div *ngIf="catalogPage && catalogPage.totalPages > 1" class="pagination" aria-label="Product pages">
+                    <button type="button" class="secondary" (click)="setPage(pageIndex - 1)" [disabled]="pageIndex === 0 || busyAction !== null">Previous</button>
+                    <span>Page {{ pageIndex + 1 }} of {{ catalogPage.totalPages }}</span>
+                    <button type="button" class="secondary" (click)="setPage(pageIndex + 1)" [disabled]="pageIndex + 1 >= catalogPage.totalPages || busyAction !== null">Next</button>
+                </div>
+            </section>
+
+            <aside class="cart-panel">
+                <p class="eyebrow">Your basket</p>
+                <h3>Cart <span class="cart-count">{{ cartItems.length }}</span></h3>
+                <p *ngIf="cartItems.length === 0" class="muted">Your cart is empty.</p>
+                <div *ngFor="let item of cartItems" class="cart-line">
+                    <div class="cart-line-title">
+                        <strong>{{ item.productName }}</strong>
+                        <span>{{ item.price | currency:'INR' }}</span>
+                    </div>
+                    <div class="quantity-control">
+                        <button type="button" class="secondary compact" (click)="changeQuantity(item, -1)" [disabled]="busyAction !== null">-</button>
+                        <span>{{ item.quantity }}</span>
+                        <button type="button" class="secondary compact" (click)="changeQuantity(item, 1)" [disabled]="item.quantity >= item.availableQuantity || busyAction !== null">+</button>
+                        <small>{{ item.availableQuantity }} in stock</small>
+                    </div>
+                </div>
+                <div *ngIf="cartItems.length" class="cart-total">
+                    <span>Total</span><strong>{{ cartTotal | currency:'INR' }}</strong>
+                </div>
+                <button *ngIf="cartItems.length" type="button" class="checkout-button" (click)="startCheckout()">Proceed to checkout</button>
+            </aside>
+        </div>
+
+        <div *ngIf="checkoutOpen" class="checkout-backdrop" role="presentation">
+            <section class="checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-heading">
+                <button type="button" class="close-button" aria-label="Close checkout" (click)="checkoutOpen = false" [disabled]="paymentCountdown > 0">x</button>
+                <p class="eyebrow">Secure checkout</p>
+                <h3 id="checkout-heading">Review and pay</h3>
+                <section class="shipping-address-section">
+                    <h4>Shipping address</h4>
+                    <p *ngIf="savedShippingAddresses.length === 0" class="muted">Add and save a shipping address before you can pay.</p>
+                    <label *ngFor="let option of savedShippingAddresses" class="shipping-option">
+                        <input type="radio" name="checkoutShippingAddress" [value]="option.key" [(ngModel)]="selectedShippingAddressKey">
+                        <span>{{ option.label }}<small *ngIf="option.key === savedShippingAddresses[0].key"> (last used)</small></span>
+                    </label>
+                    <button type="button" class="secondary" (click)="addingShippingAddress = !addingShippingAddress">{{ addingShippingAddress ? 'Choose saved address' : 'Add a shipping address' }}</button>
+                    <form *ngIf="addingShippingAddress" #shippingAddressForm="ngForm" (ngSubmit)="saveNewShippingAddress()" class="address-form">
+                        <label>Door number<input type="number" name="newAddressDoor" [(ngModel)]="newShippingAddress.doorNo" min="1" required></label>
+                        <label>Street<input name="newAddressStreet" [(ngModel)]="newShippingAddress.streetName" required></label>
+                        <label>Area / layout<input name="newAddressLayout" [(ngModel)]="newShippingAddress.layout" required></label>
+                        <label>City<input name="newAddressCity" [(ngModel)]="newShippingAddress.city" required></label>
+                        <label>PIN code<input type="number" name="newAddressPincode" [(ngModel)]="newShippingAddress.pincode" min="1" required></label>
+                        <button type="submit" [disabled]="shippingAddressForm.invalid || busyAction !== null">Save and select address</button>
+                    </form>
+                </section>
+                <div *ngFor="let item of cartItems" class="checkout-line">
+                    <span>{{ item.productName }} x {{ item.quantity }}</span>
+                    <strong>{{ item.price * item.quantity | currency:'INR' }}</strong>
+                </div>
+                <div class="cart-total"><span>Total</span><strong>{{ cartTotal | currency:'INR' }}</strong></div>
+                <p *ngIf="checkoutStatus && checkoutStatus.status !== 'IDLE'" class="checkout-status" [class.failed]="checkoutStatus.status === 'FAILED'">
+                    {{ checkoutStatus.message }}
+                </p>
+                <div *ngIf="paymentCountdown > 0" class="payment-cancel-window">
+                    <p>Payment will be confirmed in {{ paymentCountdown }} second{{ paymentCountdown === 1 ? '' : 's' }}.</p>
+                    <button type="button" class="secondary" (click)="cancelPayment()" [disabled]="busyAction !== null">Cancel payment</button>
+                </div>
+                <button *ngIf="!checkoutStatus || checkoutStatus.status === 'IDLE' || checkoutStatus.status === 'FAILED'" type="button"
+                    class="checkout-button" (click)="payForOrder()" [disabled]="busyAction !== null || cartItems.length === 0">
+                    Pay {{ cartTotal | currency:'INR' }}
+                </button>
+                <button *ngIf="checkoutStatus?.status === 'SUCCESS'" type="button" (click)="checkoutOpen = false">Continue shopping</button>
+            </section>
+        </div>
+    </section>

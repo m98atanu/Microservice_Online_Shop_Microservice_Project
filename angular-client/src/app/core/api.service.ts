@@ -5,11 +5,12 @@ import { environment } from '../../environments/environment';
 import {
     AdminRegistration,
     CartLineItem,
-    CustomerAndAllOrderDetails,
+    CustomerAddress,
     CustomerCreateRequest,
     CustomerRegistration,
-    CustomerProfile,
     CustomerCart,
+    CustomerProfile,
+    CustomerAndAllOrderDetails,
     LoginResult,
     ProductAndInventory,
     ProductCreationResult,
@@ -27,11 +28,12 @@ export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly gatewayBaseUrl = environment.gatewayBaseUrl;
 
+  // Account, approval, and email verification endpoints.
   registerAdmin(payload: AdminRegistration): Observable<string> {
     return this.http.post(`${this.gatewayBaseUrl}/register/admin`, {
         email: payload.email, password: payload.pwd, reason: payload.reason
     }, {
-        responseType: 'text' 
+        responseType: 'text'
     });
   }
 
@@ -74,7 +76,7 @@ export class ApiService {
 
             if (!token) {
                 throw new Error(
-                    'The gateway did not expose its AuthorizationJwt response header. Restart the updated API Gateway adn check its CORS configuration.'
+                    'The gateway did not expose its AuthorizationJwt response header. Restart the API Gateway and check its CORS configuration.'
                 );
             }
 
@@ -87,12 +89,7 @@ export class ApiService {
     );
 }
 
-    getSecuredDemo(): Observable<string> {
-        return this.http.get(`${this.gatewayBaseUrl}/demo/secured`, {
-        responseType: 'text' as const
-        });
-    }
-    
+    // Admin product and stock endpoints.
     addProductAndInventory(payload: ProductAndInventory): Observable<ProductCreationResult> {
         return this.http.post<ProductCreationResult>(`${this.gatewayBaseUrl}/api/shoppingservice/products`, payload);
     }
@@ -101,6 +98,7 @@ export class ApiService {
         return this.http.put(`${this.gatewayBaseUrl}/api/shoppingservice/products/${productId}`, payload, { responseType: 'text' });
     }
 
+    // Customer profile, address, order, and cart endpoints.
     createCustomer(payload: CustomerCreateRequest): Observable<number> {
         return this.http.post<number>(`${this.gatewayBaseUrl}/api/shoppingservice/customer`,
             payload);
@@ -117,7 +115,7 @@ export class ApiService {
         return this.http.get<Array<Record<string, unknown>>>(`${this.gatewayBaseUrl}/api/shoppingservice/customer/me/addresses/history`);
     }
 
-    saveMyShippingAddress(address: import('../models/api.models').CustomerAddress): Observable<void> {
+    saveMyShippingAddress(address: CustomerAddress): Observable<void> {
         return this.http.put<void>(`${this.gatewayBaseUrl}/api/shoppingservice/customer/me/shipping-address`, address);
     }
 
@@ -135,7 +133,7 @@ export class ApiService {
         return this.http.put(`${this.gatewayBaseUrl}/api/shoppingservice/customer/me/cart`, payload, { responseType: 'text' });
     }
 
-    placeMyOrder(address: import('../models/api.models').CustomerAddress): Observable<CheckoutSubmission> {
+    placeMyOrder(address: CustomerAddress): Observable<CheckoutSubmission> {
         return this.http.post<CheckoutSubmission>(`${this.gatewayBaseUrl}/api/shoppingservice/customer/me/order`, address);
     }
 
@@ -145,24 +143,6 @@ export class ApiService {
 
     getMyCheckoutStatus(): Observable<CheckoutStatus> {
         return this.http.get<CheckoutStatus>(`${this.gatewayBaseUrl}/api/shoppingservice/customer/me/checkout-status`);
-    }
-
-    updateCart(customerId: number, items: CartLineItem[]): Observable<string> {
-        return this.http.put(`${this.gatewayBaseUrl}/api/shoppingservice/customer/${customerId}/cart`,
-            items, {
-                responseType: 'text'
-            });
-    }
-
-    placeOrder(customerId: number): Observable<string> {
-        return this.http.post(`${this.gatewayBaseUrl}/api/shoppingservice/customer/${customerId}/order`,
-            null, {
-                responseType: 'text'
-            });
-    }
-
-    getCustomerOrders(customerId: number): Observable<CustomerAndAllOrderDetails> {
-        return this.getMyOrders();
     }
 
     private createBasicAuthorization(email: string, password: string): string {

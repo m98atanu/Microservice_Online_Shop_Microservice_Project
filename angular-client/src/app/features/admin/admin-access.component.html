@@ -1,0 +1,87 @@
+<section class="view">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Admin only</p>
+            <h2>Admin Access</h2>
+            <p class="muted">Register or log in to manage the product catalogue.</p>
+        </div>
+        <button *ngIf="isAuthenticated" type="button" class="secondary" (click)="logout()">Log out</button>
+    </div>
+
+    <div *ngIf="!isAuthenticated" class="card-grid auth-grid">
+        <article class="card">
+            <h3>Register admin</h3>
+            <form *ngIf="!adminSignupVerificationPending" #adminRegisterForm="ngForm" (ngSubmit)="registerAdmin()">
+                <label>Email<input type="email" name="adminRegisterEmail" [(ngModel)]="adminRegistration.email" required email></label>
+                <label>Password<span class="password-field"><input [type]="showRegistrationPassword ? 'text' : 'password'" name="adminRegisterPassword" [(ngModel)]="adminRegistration.pwd" required minlength="8"><button type="button" class="eye-button" (click)="showRegistrationPassword = !showRegistrationPassword" [attr.aria-label]="showRegistrationPassword ? 'Hide password' : 'Show password'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><line *ngIf="showRegistrationPassword" x1="4" y1="4" x2="20" y2="20"/></svg></button></span></label>
+                <label>Why do you need admin access?<textarea name="adminReason" [(ngModel)]="adminRegistration.reason" required minlength="10" maxlength="2000" rows="4"></textarea></label>
+                <button type="submit" [disabled]="adminRegisterForm.invalid || busyAction !== null">Request admin access</button>
+            </form>
+            <form *ngIf="adminSignupVerificationPending" (ngSubmit)="verifyAdminSignup()">
+                <p class="muted">Enter the six-digit code sent to {{ adminRegistration.email }}. Your admin request is sent for approval after verification.</p>
+                <label>Email verification code<input type="text" name="adminSignupCode" [(ngModel)]="signupVerificationCode" required minlength="6" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code"></label>
+                <button type="submit" [disabled]="busyAction !== null || !isSignupCodeValid">Verify email and request access</button>
+            </form>
+        </article>
+
+        <article class="card">
+            <h3>Admin login</h3>
+            <form #adminLoginForm="ngForm" (ngSubmit)="loginAdmin()">
+                <label>Email<input type="email" name="adminLoginEmail" [(ngModel)]="adminLogin.email" required email></label>
+                <label>Password<span class="password-field"><input [type]="showLoginPassword ? 'text' : 'password'" name="adminLoginPassword" [(ngModel)]="adminLogin.password" required><button type="button" class="eye-button" (click)="showLoginPassword = !showLoginPassword" [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><line *ngIf="showLoginPassword" x1="4" y1="4" x2="20" y2="20"/></svg></button></span></label>
+                <button type="submit" [disabled]="adminLoginForm.invalid || busyAction !== null">Log in as admin</button>
+            </form>
+        </article>
+    </div>
+
+    <article *ngIf="adminApprovalPending" class="card approval-card">
+        <h3>Review admin access request</h3>
+        <p>Choose whether to approve or reject this request. This secure review link can be used once.</p>
+        <button type="button" (click)="decideAdminRequest(true)" [disabled]="busyAction !== null">Approve request</button>
+        <button type="button" class="secondary" (click)="decideAdminRequest(false)" [disabled]="busyAction !== null">Reject request</button>
+    </article>
+
+    <p *ngIf="isAuthenticated && !isAdmin" class="backend-note">This is a customer session. Log out before using admin access.</p>
+
+    <article *ngIf="isAdmin" class="card admin-product-card">
+        <p class="eyebrow">Signed in as {{ auth.email }}</p>
+        <h3>Create product and inventory</h3>
+        <form #productForm="ngForm" (ngSubmit)="addProductAndInventory()">
+            <div class="form-grid">
+                <label>Product name<input type="text" name="productName" [(ngModel)]="product.productName" required></label>
+                <label>Description<input type="text" name="productDescription" [(ngModel)]="product.productDescription" required></label>
+                <label>Price<input type="number" name="productPrice" [(ngModel)]="product.productPrice" min="0.01" step="0.01" required></label>
+                <label>Initial stock<input type="number" name="quantity" [(ngModel)]="product.quantity" min="0" step="1" required></label>
+            </div>
+            <button type="submit" [disabled]="productForm.invalid || busyAction !== null">Create product and inventory</button>
+        </form>
+    </article>
+
+    <article *ngIf="isAdmin" class="card admin-product-card">
+        <p class="eyebrow">Existing catalogue item</p>
+        <h3>Find and update a product</h3>
+        <form class="admin-product-search" (ngSubmit)="searchAdminProducts()">
+            <label>Search by product name or ID
+                <span class="admin-search-control"><input type="search" name="adminProductSearch" [(ngModel)]="adminProductSearch" placeholder="Product name or ID"><button type="submit" [disabled]="busyAction !== null">Search</button></span>
+            </label>
+        </form>
+
+        <div *ngIf="adminProductResults.length" class="admin-search-results" aria-label="Product search results">
+            <button *ngFor="let result of adminProductResults" type="button" class="admin-search-result"
+                [class.selected]="selectedAdminProduct?.productId === result.productId" (click)="selectAdminProduct(result)">
+                <span><strong>{{ result.productName }}</strong><small>Product ID: {{ result.productId }}</small></span>
+                <span>{{ result.productPrice | currency:'INR' }}</span>
+            </button>
+        </div>
+        <p *ngIf="adminProductSearch && !adminProductResults.length && busyAction !== 'product search'" class="muted">No matching products found.</p>
+
+        <form *ngIf="selectedAdminProduct as selected" #productUpdateForm="ngForm" class="admin-product-editor" (ngSubmit)="updateProductAndInventory()">
+            <p class="selected-product-heading">Current details for <strong>{{ selected.productName }}</strong> (ID: {{ selected.productId }})</p>
+            <div class="editable-product-field"><div><span>Product name</span><strong *ngIf="!editingProductFields.productName">{{ selected.productName }}</strong><input *ngIf="editingProductFields.productName" name="editProductName" [(ngModel)]="productUpdate.productName" required maxlength="255"></div><button type="button" class="edit-icon-button" (click)="editingProductFields.productName = !editingProductFields.productName" [attr.aria-label]="editingProductFields.productName ? 'Stop editing product name' : 'Edit product name'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></div>
+            <div class="editable-product-field"><div><span>Description</span><strong *ngIf="!editingProductFields.productDescription">{{ selected.productDescription }}</strong><textarea *ngIf="editingProductFields.productDescription" name="editProductDescription" [(ngModel)]="productUpdate.productDescription" required rows="3"></textarea></div><button type="button" class="edit-icon-button" (click)="editingProductFields.productDescription = !editingProductFields.productDescription" [attr.aria-label]="editingProductFields.productDescription ? 'Stop editing description' : 'Edit description'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></div>
+            <div class="editable-product-field"><div><span>Price</span><strong *ngIf="!editingProductFields.productPrice">{{ selected.productPrice | currency:'INR' }}</strong><input *ngIf="editingProductFields.productPrice" type="number" name="editProductPrice" [(ngModel)]="productUpdate.productPrice" min="0" step="0.01" required></div><button type="button" class="edit-icon-button" (click)="editingProductFields.productPrice = !editingProductFields.productPrice" [attr.aria-label]="editingProductFields.productPrice ? 'Stop editing price' : 'Edit price'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></div>
+            <div class="editable-product-field"><div><span>Available quantity</span><strong *ngIf="!editingProductFields.quantity">{{ selected.availableQuantity }}</strong><input *ngIf="editingProductFields.quantity" type="number" name="editProductQuantity" [(ngModel)]="productUpdate.quantity" min="0" step="1" required></div><button type="button" class="edit-icon-button" (click)="editingProductFields.quantity = !editingProductFields.quantity" [attr.aria-label]="editingProductFields.quantity ? 'Stop editing quantity' : 'Edit available quantity'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button></div>
+            <button *ngIf="hasProductEdits" type="submit" [disabled]="productUpdateForm.invalid || busyAction !== null">Save changes</button>
+        </form>
+    </article>
+</section>

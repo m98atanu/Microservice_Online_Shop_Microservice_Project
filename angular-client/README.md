@@ -1,20 +1,31 @@
-## Start the Angular client
+# Angular client
 
-From this directory, run:
+This is a standalone Angular client for the online retail application. It uses one local configuration and calls the API Gateway at `http://localhost:9000`.
+
+## Run it
+
+Start MySQL, Kafka, Eureka, and all backend services first. The repository root [README](../README.md) lists the required settings and startup order.
+
+From this folder, run:
 
 ```powershell
 npm install
 npm start
 ```
 
-The UI runs at `http://localhost:4200` and calls the API Gateway at `http://localhost:9000`.
+Open `http://localhost:4200`. To compile the client, run `npm run build`.
 
-### Admin workflow
+The API Gateway URL is set in `src/environments/environment.ts`. Update that one value if the gateway runs at a different address. There are no separate production or development environment files or Angular CLI configurations.
 
-Open **Admin Access**, enter an email, password, and reason for access, then submit the request. The configured approver receives a one-time review link. Once approved, the new admin receives an email and can log in; the product and inventory form appears below the login panel. The request email includes the requestor email address. The show/hide eye control is available next to password fields.
+## Where to find code
 
-### Customer workflow
+- `src/main.ts` starts the Angular application.
+- `src/app/app.component.*` contains the page shell, shared banners, and section navigation.
+- `src/app/features/admin/` contains admin registration, approval, product, and inventory screens.
+- `src/app/features/store/` contains customer registration, catalogue, cart, address selection, and checkout.
+- `src/app/features/profile/` contains order/address history and email updates.
+- `src/app/core/` contains the API client, authentication/session, HTTP interceptor, feedback, and error messages shared by screens.
+- `src/app/models/` contains request and response types used by the UI and API client.
+- `src/styles.css` contains shared styles.
 
-Open **Store Operations**, create a customer account with a unique email and a password of at least eight characters, then log in. On first login, finish the customer profile setup; after that, the catalogue and cart are available. Search matches product names and descriptions. The catalogue shows at most 20 products per page, including current inventory. Add products to the side cart, then proceed to checkout. Select a saved shipping address or add and save one before paying. The last used address is selected by default. The selected delivery address is stored with the Kafka order. The screen polls the Kafka saga status and shows success or failure; a failed payment leaves the cart available for retry.
-
-The profile control in the upper left shows the signed-in email and opens customer addresses/order history and verified email-change controls. Gateway email delivery uses Gmail SMTP. Set `MAIL_PASSWORD` to the sender account's Google App Password; sender and approval-recipient addresses are configured in the API Gateway properties.
+The app uses standalone Angular components; the root component keeps the section screens mounted and hides the inactive section so its form state is retained while switching tabs.

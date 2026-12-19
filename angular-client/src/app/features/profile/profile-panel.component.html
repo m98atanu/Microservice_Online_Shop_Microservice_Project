@@ -1,0 +1,47 @@
+﻿<aside *ngIf="open && isAuthenticated" class="profile-panel">
+    <button type="button" class="profile-close secondary" (click)="closePanel()">Close</button>
+    <p class="eyebrow">Account profile</p><h2>{{ auth.email }}</h2>
+    <section *ngIf="isCustomer && profileCustomer">
+        <h3>Current delivery addresses</h3>
+        <p><strong>Shipping:</strong> {{ profileCustomer.customerShippingAddress.doorNo }} {{ profileCustomer.customerShippingAddress.streetName }}, {{ profileCustomer.customerShippingAddress.layout }}, {{ profileCustomer.customerShippingAddress.city }} {{ profileCustomer.customerShippingAddress.pincode }}</p>
+        <h3>Past addresses</h3>
+        <p *ngIf="profileAddressHistory.length === 0" class="muted">No previous address changes.</p>
+        <article *ngFor="let address of profileAddressHistory" class="profile-order">
+            <strong>{{ address['addressType'] }} | {{ address['archivedAt'] }}</strong>
+            <p>{{ address['doorNo'] }} {{ address['streetName'] }}, {{ address['layout'] }}, {{ address['city'] }} {{ address['pincode'] }}</p>
+        </article>
+        <h3>Past orders</h3>
+        <p *ngIf="!profileOrders?.orders?.length" class="muted">No past orders.</p>
+        <article *ngFor="let order of profileOrders?.orders" class="profile-order">
+            <button type="button" class="profile-order-toggle" (click)="toggleOrderDetails(order.orderId)"
+                [attr.aria-expanded]="expandedOrderId === order.orderId">
+                <strong>Order #{{ order.orderId }}</strong>
+                <span>{{ expandedOrderId === order.orderId ? 'Hide details' : 'View details' }}</span>
+            </button>
+            <section *ngIf="expandedOrderId === order.orderId" class="profile-order-details">
+                <p><strong>Order ID:</strong> {{ order.orderId }}</p>
+                <p><strong>Customer ID:</strong> {{ order.customerId }}</p>
+                <p *ngIf="order.shippingAddress"><strong>Shipping address:</strong> {{ order.shippingAddress.shippingDoorNo }} {{ order.shippingAddress.shippingStreetName }}, {{ order.shippingAddress.shippingLayout }}, {{ order.shippingAddress.shippingCity }} {{ order.shippingAddress.shippingPincode }}</p>
+                <h4>Items</h4>
+                <article *ngFor="let item of order.lineItems" class="profile-order-line">
+                    <strong>{{ item.productName }}</strong>
+                    <span>Product ID: {{ item.productId }} | Item ID: {{ item.itemId }}</span>
+                    <span>{{ item.quantity }} x {{ item.price | currency:'INR' }} = {{ item.quantity * item.price | currency:'INR' }}</span>
+                </article>
+                <p class="profile-order-total"><strong>Order total:</strong> {{ profileOrderTotal(order) | currency:'INR' }}</p>
+            </section>
+        </article>
+    </section>
+    <h3>Change email</h3>
+    <form *ngIf="!emailVerificationPending" (ngSubmit)="requestEmailChange()">
+        <label>New email<input type="email" name="profileNewEmail" [(ngModel)]="profileNewEmail" required email></label>
+        <button type="submit" [disabled]="busyAction !== null">Send verification code</button>
+    </form>
+    <form *ngIf="emailVerificationPending" (ngSubmit)="confirmEmailChange()">
+        <p class="muted">Enter the separate codes sent to {{ auth.email }} and {{ profileNewEmail }}.</p>
+        <label>Code sent to current email<input type="text" name="currentEmailCode" [(ngModel)]="currentEmailVerificationCode" required minlength="6" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code"></label>
+        <label>Code sent to new email<input type="text" name="newEmailCode" [(ngModel)]="newEmailVerificationCode" required minlength="6" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code"></label>
+        <button type="submit" [disabled]="busyAction !== null || !areEmailChangeCodesValid">Verify both codes and update email</button>
+    </form>
+</aside>
+

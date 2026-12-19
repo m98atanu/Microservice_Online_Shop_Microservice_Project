@@ -1,103 +1,139 @@
-How to run this application?
-1. Run local mysql db 
-2. Run kafka:
-  a. C:\kafka_2.13-3.8.0 goto this directory and open terminal
-  b. start zookeeper: .\bin\windows\zookeeper-server-start.bat .\config\zookeeper.properties
-  c. In a PowerShell window, set the Kafka heap options and then start Kafka:
-     $env:KAFKA_HEAP_OPTS = "-Xms1G -Xmx1G"
-     .\bin\windows\kafka-server-start.bat .\config\server.properties
-     Setting KAFKA_HEAP_OPTS skips Kafka 3.8.0's wmic-based memory detection, which is unavailable on some Windows versions.
-3. Run eureka spring boot app: http://localhost:8761/
-4. Run all other spring boot app
+# Online retail microservices
 
+This repository contains the Java microservices, Kafka order workflow, and Angular client for a local online shop. It currently has **one local environment**; there are no separate production or development environment configurations.
 
+## Requirements
 
-This is the api you should use:
+- Java 17
+- MySQL running locally, with an `online_retail_store` database
+- Apache Kafka 3.8.x for Windows, including its ZooKeeper configuration
+- Node.js 20.19 or newer and npm 10.8.2 or newer
+- PowerShell on Windows
 
-To add product one has to register himself as admin. For that use below uri
-POST: http://localhost:9000/register/admin
-{
-    "id":1,
-    "email": "atanu1@gmail.com",
-    "pwd":"1234",
-    "role": "admin" //Only admin is allowed to add product
-}
+The services use Spring Boot's `update` schema mode so restarting them does not drop their database tables.
 
-Then admin need to logged in with the credentials
+## Configure local settings
 
-GET: http://localhost:9000/login/admin
-select Authorization, then select basic auth
-then provide below, you will get Authorization in header response
-username: atanu1@gmail.com
-password: 1234
+The backend reads these environment variables. The defaults shown are for local addresses; provide the database password and Gmail app password yourself.
 
-Then one JWT will be generated and will be stored in the response's header: "AuthorizationJwt"
-Now admin need to access the uri with proper jwt to add the product,
-POST: http://localhost:9000/api/shoppingservice/products
-{
-   "productName": "M2oto g6",
-   "prductDescription": "5g mobile",
-   "productPrice": 16000.00,
-   "quantity": 9
-}
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DB_URL` | `jdbc:mysql://localhost:3306/online_retail_store` | Shared MySQL database URL |
+| `DB_USERNAME` | `atanu` | MySQL user |
+| `DB_PASSWORD` | empty | MySQL password |
+| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | Kafka broker address |
+| `EUREKA_URL` | `http://localhost:8761/eureka/` | Eureka registry address |
+| `MAIL_PASSWORD` | empty | Gmail App Password for `atanumaitymsd1998@gmail.com` |
+| `MAIL_USERNAME` | `atanumaitymsd1998@gmail.com` | SMTP sender account |
+| `MAIL_HOST` | `smtp.gmail.com` | SMTP server |
+| `MAIL_PORT` | `587` | SMTP port |
+| `ADMIN_APPROVAL_EMAIL` | `m98.atanu@gmail.com` | Admin request reviewer |
+| `ADMIN_APPROVAL_BASE_URL` | `http://localhost:4200/` | Link used in admin approval email |
+| `PAYMENT_CONFIRMATION_WINDOW_MS` | `3000` | Time allowed to cancel a simulated payment |
+| `SHOPPING_CHECKOUT_TIMEOUT_SECONDS` | `300` | Checkout processing timeout |
 
-POST: http://localhost:9000/api/shoppingservice/products
-{
-   "productName": "Nokia g62",
-   "prductDescription": "Strong mobile",
-   "productPrice": 2000.00,
-   "quantity": 80
-}
+The administrator approval address and URL can also be changed in `api-gateway/src/main/resources/application.properties`. Email verification and admin approval require a valid `MAIL_PASSWORD`; the application properties do not contain an SMTP password.
 
-POST: http://localhost:9000/api/shoppingservice/customer
-{
-  "customerName": "Atanu Maity",
-  "customerEmail":"atanu.maity@gmail.com",
-  "customerShippingAddress": {
-    "doorNo": 19,
-    "streetName": "palashpai road",
-    "layout": "ma kali sound",
-    "city":"Midnapore",
-    "pincode": 721146
-  }
-}
+## Start the application
 
-PUT: http://localhost:9000/api/shoppingservice/customer/1/cart
-[
-    {
-        "itemId": 1,
-        "productId":1,
-        "productName": "Moto g62",
-        "quantity": 3,
-        "price": null
-    },
-     {
-        "itemId": 2,
-        "productId":2,
-        "productName": "Strong mobile",
-        "quantity": 3,
-        "price": null
-    }
-]
+### 1. Start MySQL
 
-POST: http://localhost:9000/api/shoppingservice/customer/1/order
+Start MySQL and make sure the `online_retail_store` schema exists and the configured MySQL user can access it.
 
-GET: http://localhost:9000/api/shoppingservice/customer/1/orders
+### 2. Start Kafka first
 
-## Angular storefront
+In a terminal opened in `C:\kafka_2.13-3.8.0`, start ZooKeeper:
 
-Start the client with `cd angular-client`, `npm install`, then `npm start`. The Angular app uses the API Gateway at `http://localhost:9000`.
+```powershell
+.\bin\windows\zookeeper-server-start.bat .\config\zookeeper.properties
+```
 
-Admin users register and log in under **Admin Access**. Product and stock creation is shown there after an admin login. Customers use **Store Operations** to register with a unique email address, then log in; their catalogue, cart, and checkout are tied to the authenticated customer profile. Catalogue requests support name/description search and are capped at 20 products per page.
+Open a **second** PowerShell window in the same Kafka directory, then start the broker:
 
-Checkout uses the Kafka order, inventory, and payment workflow. Payment succeeds by default. To exercise the compensation path, set `payment.simulate-failure=true` in `payment-service/src/main/resources/application.properties` and restart the payment service. The shopping cart is cleared only after a successful payment event. Inventory is reserved under a database lock and restored when payment is declined.
+```powershell
+$env:KAFKA_HEAP_OPTS = "-Xms1G -Xmx1G"
+.\bin\windows\kafka-server-start.bat .\config\server.properties
+```
 
-Inventory reservations run transactionally with pessimistic row locks acquired in product-ID order. Invalid/zero order quantities and negative stock changes are rejected. A persisted reservation ledger makes reservation, payment commit, and payment-failure release idempotent under Kafka redelivery. A focused H2 test starts two concurrent 7-unit orders against 10 units of stock and verifies that one is accepted, one is rejected, and 3 remain. Run it from `inventory-service` with `mvnw.cmd -Dtest=InventoryReservationConcurrencyTest test`; the payment-routing unit checks are in `payment-service` as `PaymentControllerTest`. These tests do not replace a live MySQL/Kafka integration run.
+Setting `KAFKA_HEAP_OPTS` avoids Kafka 3.8's `wmic` memory check on Windows installations where `wmic` is unavailable. Leave both Kafka windows running.
 
-Spring services write application logs under their local `logs/` directory. The API Gateway also writes one access entry per request to `api-gateway/logs/access.log`; entries include the authenticated email when available, method, path, HTTP status, and duration. Passwords and bearer tokens are not logged.
+### 3. Start the backend services
 
-Admin registration creates a pending access request. The requester must provide a reason; the configured approver receives a one-time review link and the requester receives a decision email. The approver address and localhost review URL are configured in `api-gateway/src/main/resources/application.properties` (`app.admin-approval.recipient` and `app.admin-approval.base-url`), with `ADMIN_APPROVAL_EMAIL` and `ADMIN_APPROVAL_BASE_URL` environment overrides.
+From the repository root, run:
 
-Admin approval email is sent from `atanumaitymsd1998@gmail.com` to `m98.atanu@gmail.com`; the sender and recipient are recorded in `api-gateway/src/main/resources/application.properties`. Gmail SMTP uses `smtp.gmail.com:587`. Set `MAIL_PASSWORD` to the sender account's Google App Password before starting the gateway; SMTP credentials are not stored in the repository. Each request email includes the requestor's email address and reason.
+```powershell
+.\scripts\run-backend.ps1
+```
 
-Signed-in users can open the left-side profile panel to view customer addresses and past orders or request an email change. A six-digit code is sent to the new address; after confirmation, the user signs in again with that email. Customer IDs and their order/cart references remain unchanged. Previous addresses are captured when the customer address update endpoint replaces them. Checkout requires selecting a saved shipping address; the current address (last used) is selected by default. Users with no saved address must add and select one before paying. The selected address is attached to the Kafka order event and saved with the order for delivery history.
+The script sets the local MySQL credentials and Gmail App Password near the top of `scripts/run-backend.ps1`, then starts Eureka before the other services. It waits for each service to open its port and writes console output to that service's `logs/launcher-console.log` file. When all backend services are listening, continue to Angular.
+
+The backend ports are:
+
+| Service | Port |
+| --- | ---: |
+| Eureka | 8761 |
+| Product | 3000 |
+| Inventory | 4000 |
+| Customer | 1000 |
+| Cart | 2000 |
+| Order | 5000 |
+| Payment | 8080 |
+| Shopping | 8000 |
+| API Gateway | 9000 |
+
+### 4. Start Angular
+
+Open another PowerShell terminal at the repository root:
+
+```powershell
+cd angular-client
+npm install
+npm start
+```
+
+Open `http://localhost:4200`. The API Gateway URL is configured in `angular-client/src/environments/environment.ts`.
+
+To compile the Angular app, run `npm run build` from `angular-client`.
+
+## Angular source layout
+
+```text
+angular-client/src/
+├── app/
+│   ├── core/                 # API calls, login/session, HTTP interceptor, shared errors/notices
+│   ├── features/
+│   │   ├── admin/            # Admin registration, approval, product and inventory screens
+│   │   ├── profile/          # Addresses, order history, email changes
+│   │   └── store/            # Customer registration, catalogue, cart, and checkout
+│   ├── models/               # Types shared with the API
+│   ├── app.component.*       # Top-level page shell and section navigation
+│   └── app.config.ts         # Angular providers
+├── environments/             # The single local API URL
+├── main.ts                   # Angular bootstrap
+└── styles.css                # Shared application styling
+```
+
+There is no router because the app has two main sections rendered by the top-level shell. Each section is a standalone Angular component. Shared HTTP and authentication behavior lives in `core`, and API data shapes live in `models`.
+
+## Main user flows
+
+- **Admin Access:** enter an email, password, and reason; verify the email code; wait for the reviewer to approve the request; then log in to create or update products and inventory.
+- **Store Operations:** register and verify the email, then log in. The customer catalogue supports name/description search and shows up to 20 products per page. Add available quantities to the cart, choose or save a shipping address, then pay.
+- **Payment:** payment is simulated. The customer can cancel within the configured three-second window. Kafka carries the order through inventory reservation, payment, and either inventory commit or compensation.
+- **Profile:** the signed-in email is shown in the header. The profile panel shows customer address and order history. Changing an email requires one code sent to the current address and another sent to the new address.
+
+## Kafka order flow
+
+Shopping publishes an order, Order persists it and asks Inventory to reserve stock, then Payment waits for the cancellation window. Successful payment commits the reservation and confirms the order. Cancellation or payment failure releases reserved stock and removes the order. Reservations are deduplicated by payment attempt ID.
+
+## Logs and checks
+
+Each Spring service writes logs to its `logs/` folder. The API Gateway also records request access lines in `api-gateway/logs/access.log`.
+
+The inventory concurrency test is in `inventory-service`. Run it from that folder with:
+
+```powershell
+.\mvnw.cmd -Dtest=InventoryReservationConcurrencyTest test
+```
+
+This test checks concurrent reservations against limited stock; a live MySQL and Kafka run is still needed to validate the full workflow.

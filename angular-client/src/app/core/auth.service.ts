@@ -24,10 +24,6 @@ export class AuthService {
     }
   }
 
-  get token(): string | null {
-    return this.currentToken;
-  }
-
   get email(): string | null {
     return this.currentEmail;
   }
@@ -46,11 +42,6 @@ export class AuthService {
 
   get isAuthenticated(): boolean {
     return this.currentToken !== null;
-  }
-
-  setToken(token: string): void {
-    this.currentToken = token;
-    this.persistSession();
   }
 
   setSession(token: string, email: string, role: 'admin' | 'customer'): void {
@@ -87,5 +78,4 @@ export class AuthService {
       // The in-memory session still works if storage is unavailable.
     }
   }
-  
 }
