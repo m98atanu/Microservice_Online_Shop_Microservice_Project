@@ -36,18 +36,28 @@ public class InventoryService {
 
 	@Transactional(rollbackFor = Exception.class)
 	public ReservationResult reserveOrderInventory(int orderId, List<com.microservices.order.model.LineItem> items) {
+		return reserveOrderInventory(orderId, "legacy-order-" + orderId, items);
+	}
+
+	@Transactional(rollbackFor = Exception.class)
+	public ReservationResult reserveOrderInventory(int orderId, String paymentAttemptId,
+			List<com.microservices.order.model.LineItem> items) {
 		if (orderId <= 0) throw new IllegalArgumentException("A persisted order ID is required for inventory reservation");
+		if (paymentAttemptId == null || paymentAttemptId.isBlank()) throw new IllegalArgumentException("A payment attempt ID is required for inventory reservation");
 		Map<Integer, Integer> requiredByProduct = aggregateAndValidate(items);
-		var previous = reservationRepo.findByOrderIdForUpdate(orderId).orElse(null);
+		var previous = reservationRepo.findByPaymentAttemptIdForUpdate(paymentAttemptId).orElse(null);
 		if (previous != null) {
 			return switch (previous.getStatus()) {
 				case "RESERVED" -> ReservationResult.ALREADY_RESERVED;
 				case "REJECTED" -> ReservationResult.ALREADY_REJECTED;
+				case "RELEASED" -> ReservationResult.ALREADY_RELEASED;
+				case "COMMITTED" -> ReservationResult.ALREADY_COMMITTED;
 				default -> ReservationResult.ALREADY_FINALIZED;
 			};
 		}
 		InventoryReservation reservation = new InventoryReservation();
 		reservation.setOrderId(orderId);
+		reservation.setPaymentAttemptId(paymentAttemptId);
 		reservation.setStatus("PROCESSING");
 		reservation.setUpdatedAt(java.time.Instant.now());
 		reservationRepo.saveAndFlush(reservation);
@@ -68,6 +78,7 @@ public class InventoryService {
 			inventoryRepo.save(inventory);
 			InventoryReservationLine line = new InventoryReservationLine();
 			line.setOrderId(orderId);
+			line.setPaymentAttemptId(paymentAttemptId);
 			line.setProductId(productId);
 			line.setQuantity(requiredByProduct.get(productId));
 			reservationLineRepo.save(line);
@@ -81,11 +92,16 @@ public class InventoryService {
 
 	@Transactional(rollbackFor = Exception.class)
 	public ReservationResult releaseOrderInventory(int orderId) {
-		InventoryReservation reservation = reservationRepo.findByOrderIdForUpdate(orderId).orElse(null);
+		return releaseOrderInventory(orderId, "legacy-order-" + orderId);
+	}
+
+	@Transactional(rollbackFor = Exception.class)
+	public ReservationResult releaseOrderInventory(int orderId, String paymentAttemptId) {
+		InventoryReservation reservation = reservationRepo.findByPaymentAttemptIdForUpdate(paymentAttemptId).orElse(null);
 		if (reservation == null) throw new IllegalStateException("Inventory reservation was not found for orderId=" + orderId);
 		if ("RELEASED".equals(reservation.getStatus())) return ReservationResult.ALREADY_RELEASED;
 		if (!"RESERVED".equals(reservation.getStatus())) return ReservationResult.ALREADY_FINALIZED;
-		List<InventoryReservationLine> lines = reservationLineRepo.findByOrderIdOrderByProductId(orderId);
+		List<InventoryReservationLine> lines = reservationLineRepo.findByPaymentAttemptIdOrderByProductId(paymentAttemptId);
 		for (InventoryReservationLine line : lines) {
 			int productId = line.getProductId();
 			InventoryEntity inventory = inventoryRepo.findByProductIdForUpdate(productId)
@@ -102,7 +118,12 @@ public class InventoryService {
 
 	@Transactional(rollbackFor = Exception.class)
 	public ReservationResult commitOrderInventory(int orderId) {
-		InventoryReservation reservation = reservationRepo.findByOrderIdForUpdate(orderId).orElse(null);
+		return commitOrderInventory(orderId, "legacy-order-" + orderId);
+	}
+
+	@Transactional(rollbackFor = Exception.class)
+	public ReservationResult commitOrderInventory(int orderId, String paymentAttemptId) {
+		InventoryReservation reservation = reservationRepo.findByPaymentAttemptIdForUpdate(paymentAttemptId).orElse(null);
 		if (reservation == null) throw new IllegalStateException("Inventory reservation was not found for orderId=" + orderId);
 		if ("COMMITTED".equals(reservation.getStatus())) return ReservationResult.ALREADY_COMMITTED;
 		if (!"RESERVED".equals(reservation.getStatus())) return ReservationResult.ALREADY_FINALIZED;

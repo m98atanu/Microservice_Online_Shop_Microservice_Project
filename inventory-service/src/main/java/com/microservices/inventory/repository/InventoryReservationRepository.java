@@ -8,8 +8,8 @@ import org.springframework.data.repository.query.Param;
 import com.microservices.inventory.model.InventoryReservation;
 import jakarta.persistence.LockModeType;
 
-public interface InventoryReservationRepository extends JpaRepository<InventoryReservation, Integer> {
+public interface InventoryReservationRepository extends JpaRepository<InventoryReservation, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select r from InventoryReservation r where r.orderId = :orderId")
-    Optional<InventoryReservation> findByOrderIdForUpdate(@Param("orderId") int orderId);
+    @Query("select r from InventoryReservation r where r.paymentAttemptId = :paymentAttemptId")
+    Optional<InventoryReservation> findByPaymentAttemptIdForUpdate(@Param("paymentAttemptId") String paymentAttemptId);
 }

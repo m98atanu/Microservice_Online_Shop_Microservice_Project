@@ -3,7 +3,10 @@ How to run this application?
 2. Run kafka:
   a. C:\kafka_2.13-3.8.0 goto this directory and open terminal
   b. start zookeeper: .\bin\windows\zookeeper-server-start.bat .\config\zookeeper.properties
-  c. start kafka: .\bin\windows\kafka-server-start.bat .\config\server.properties
+  c. In a PowerShell window, set the Kafka heap options and then start Kafka:
+     $env:KAFKA_HEAP_OPTS = "-Xms1G -Xmx1G"
+     .\bin\windows\kafka-server-start.bat .\config\server.properties
+     Setting KAFKA_HEAP_OPTS skips Kafka 3.8.0's wmic-based memory detection, which is unavailable on some Windows versions.
 3. Run eureka spring boot app: http://localhost:8761/
 4. Run all other spring boot app
 
