@@ -1,1 +1,48 @@
+# Eclipse workspace and generated project metadata
 /.metadata/
+**/.settings/
+**/.classpath
+**/.project
+
+# Java and Maven build output
+**/target/
+**/build/
+**/out/
+**/bin/
+*.class
+hs_err_pid*.log
+
+# Angular and Node dependencies/build/cache output
+**/node_modules/
+**/dist/
+**/.angular/cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Application logs and generated reports
+**/logs/
+*.log
+*.log.*
+coverage/
+**/surefire-reports/
+**/failsafe-reports/
+
+# # Local environment files and credentials
+# .env
+# .env.*
+# !.env.example
+# !.env.sample
+# **/application-local.properties
+# **/application-*-local.properties
+
+# Other IDE and operating system files
+/.idea/
+*.iml
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
